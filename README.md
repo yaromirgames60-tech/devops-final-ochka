@@ -49,3 +49,21 @@
 **Обычные команды выполняются из корня вашей копии репозитория.** Команды внутри Linux-контейнера явно отмечены. Не устанавливайте ПО на компьютеры кабинета самостоятельно. Если Docker недоступен, сообщите преподавателю.
 
 Преподавателю: [подготовка кабинета](teacher/PREFLIGHT.md), [план курса](teacher/PROGRAM_MAP.md), [отчёт о проверке](teacher/VALIDATION.md).
+
+
+
+В рамках выполнения итоговой работы (КТ4) были настроены и проверены следующие приколы:
+
+1. **Запуск сервиса:** Создан `compose.student.yaml` (на основе `compose.yaml`), поднял сервисы `api` и `web`, проверил сквозной сценарий создания заявки.
+2. **Мониторинг:** Поднял Prometheus и Grafana (профиль `monitoring`). Создал дашборд `K4-02` с панелью `Web 200 requests/sec`, отображающей `rate(devops_http_requests_total{role="web",status="200"}[1m])`.
+3. **Ansible:** Создал плейбук `ansible/banner.yml` для управления баннером (файл `/data/banner.txt`). Проверил идмпотентность (`changed=0` при повторном запуске).
+4. **Инцидент:** Сделал отказ `api` (через `stop api`), проверил алерты в Prometheus (`up=0`, `status="503"`), выполнил восстановление процесса. Данные в SQLite (volume) сохранились.
+
+### Отчёты и доказательства
+*   [K4-01. Логи и доступность](evidence/K4-01.md)
+*   [K4-02. Prometheus и Grafana](evidence/K4-02.md) (JSON: [K4-02-dashboard.json](evidence/K4-02-dashboard.json))
+*   [K4-03. Ansible и повторный запуск](evidence/K4-03.md)
+*   [K4-04. Учебный инцидент](evidence/K4-04.md)
+
+### Цепочка DevOps
+**Исходники** (`lab/app.py`) → **Тесты** (`scripts/smoke_containers.py`) → **Образ** (`docker build -t devops-course:base -f docker/bootstrap.Dockerfile lab`) → **Сервис** (`docker compose up`) → **Сигнал** (Prometheus `up` и `rate` в Grafana) → **Восстановление** (`docker compose start api` при сбое).
